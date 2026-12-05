@@ -1,0 +1,885 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  LayoutGrid,
+  Link2,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+  StickyNote,
+  WifiOff,
+  X,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { createClient } from "@/lib/supabase/client";
+import { sanitizeExternalUrl } from "@/lib/security/url";
+import type {
+  Assignment,
+  CampusLink,
+  Course,
+  Material,
+  QuickNote,
+  ReminderLog,
+  Schedule,
+  Semester,
+} from "@/types/database";
+import { CidyLogo } from "@/components/ui/CidyLogo";
+import { AddAssignmentModal } from "@/components/modals/AddAssignmentModal";
+import { CampusLinksModal } from "@/components/modals/CampusLinksModal";
+import { SettingsModal } from "@/components/modals/SettingsModal";
+import { NotificationPopover } from "@/components/pwa/NotificationPopover";
+import { usePwaPush } from "@/components/pwa/usePwaPush";
+import {
+  AnimatedModal,
+  AnimatedToast,
+  PageTransition,
+} from "@/components/motion/MotionPrimitives";
+import { EASE_SURFACE, SPRING_TAB } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+export interface AppShellUser {
+  id: string;
+  email: string;
+  fullName: string;
+  avatarUrl?: string | null;
+}
+
+interface AppShellContextValue {
+  openAddAssignmentModal: (defaultCourseId?: string) => void;
+  openCampusLinksModal: () => void;
+  openSettingsModal: () => void;
+  triggerTestNotification: () => Promise<void>;
+  showToast: (message: string, variant?: "info" | "success" | "error") => void;
+}
+
+const AppShellContext = createContext<AppShellContextValue | null>(null);
+
+export function useAppShellActions(): AppShellContextValue {
+  const ctx = useContext(AppShellContext);
+  if (!ctx) {
+    throw new Error("useAppShellActions harus dipakai di dalam AppShell");
+  }
+  return ctx;
+}
+
+interface AppShellProps {
+  user: AppShellUser;
+  campusLinks: CampusLink[];
+  courses: Course[];
+  schedules?: Schedule[];
+  assignments?: Assignment[];
+  materials?: Material[];
+  notes?: QuickNote[];
+  semesters?: Semester[];
+  activeSemester?: Semester | null;
+  reminderLogs?: ReminderLog[];
+  defaultClassReminderMin?: number;
+  children: ReactNode;
+}
+
+const RAIL_ITEMS = [
+  { label: "Dashboard", href: "/", icon: LayoutGrid },
+  { label: "Jadwal", href: "/schedule", icon: CalendarDays },
+  { label: "Matkul", href: "/courses", icon: BookOpen },
+  { label: "Tugas", href: "/assignments", icon: ClipboardCheck },
+  { label: "Catatan", href: "/#quick-notes", icon: StickyNote },
+] as const;
+
+const HEADER_TABS = [
+  { label: "Dashboard", href: "/" },
+  { label: "Mata Kuliah", href: "/courses" },
+  { label: "Tugas", href: "/assignments" },
+] as const;
+
+function getInitials(name: string, email: string): string {
+  const source = name.trim() || email.split("@")[0] || "CD";
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+export function AppShell({
+  user,
+  campusLinks,
+  courses,
+  schedules = [],
+  assignments = [],
+  materials = [],
+  notes = [],
+  semesters = [],
+  activeSemester = null,
+  reminderLogs = [],
+  defaultClassReminderMin = 15,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const pwa = usePwaPush();
+
+  const [addAssignmentOpen, setAddAssignmentOpen] = useState(false);
+  const [defaultAssignmentCourseId, setDefaultAssignmentCourseId] = useState<
+    string | undefined
+  >(undefined);
+  const [campusLinksOpen, setCampusLinksOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: "info" | "success" | "error";
+  } | null>(null);
+
+  // Shortcut Ctrl+K / Cmd+K untuk pencarian global
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const showToast = useCallback(
+    (message: string, variant: "info" | "success" | "error" = "success") => {
+      setToast({ message, variant });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const triggerTestNotification = useCallback(async () => {
+    const res = await pwa.sendTestPush();
+    showToast(res.message, res.ok ? "success" : "error");
+  }, [pwa, showToast]);
+
+  const handleEnablePush = useCallback(async () => {
+    const res = await pwa.enablePush();
+    showToast(res.message, res.ok ? "success" : "error");
+  }, [pwa, showToast]);
+
+  const handleDisablePush = useCallback(async () => {
+    const res = await pwa.disablePush();
+    showToast(res.message, res.ok ? "success" : "error");
+  }, [pwa, showToast]);
+
+  const handleInstallApp = useCallback(async () => {
+    const res = await pwa.promptInstall();
+    showToast(res.message, res.ok ? "success" : "info");
+  }, [pwa, showToast]);
+
+  const handleLogout = useCallback(async () => {
+    setLoggingOut(true);
+    try {
+      await pwa.disablePush().catch(() => undefined);
+      if (typeof window !== "undefined" && "caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith("cidy-"))
+            .map((key) => caches.delete(key))
+        );
+      }
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  }, [pwa, router]);
+
+  const isPathActive = useCallback(
+    (href: string) => {
+      if (href === "/") return pathname === "/";
+      if (href.startsWith("/#")) return false;
+      return pathname === href || pathname.startsWith(`${href}/`);
+    },
+    [pathname]
+  );
+
+  const courseById = useMemo(() => {
+    const map = new Map<string, Course>();
+    for (const c of courses) map.set(c.id, c);
+    return map;
+  }, [courses]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return {
+        matchedCourses: courses.slice(0, 4),
+        matchedMaterials: [],
+        matchedAssignments: assignments
+          .filter((a) => a.status !== "submitted")
+          .slice(0, 4),
+        matchedNotes: [],
+      };
+    }
+
+    const matchedCourses = courses
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.short_code.toLowerCase().includes(q) ||
+          (c.code?.toLowerCase().includes(q) ?? false) ||
+          (c.lecturer?.toLowerCase().includes(q) ?? false)
+      )
+      .slice(0, 5);
+
+    const matchedMaterials = materials
+      .filter(
+        (m) =>
+          m.title.toLowerCase().includes(q) ||
+          (m.file_name?.toLowerCase().includes(q) ?? false) ||
+          (m.content_md?.toLowerCase().includes(q) ?? false)
+      )
+      .slice(0, 5);
+
+    const matchedAssignments = assignments
+      .filter(
+        (a) =>
+          a.title.toLowerCase().includes(q) ||
+          (a.description?.toLowerCase().includes(q) ?? false)
+      )
+      .slice(0, 5);
+
+    const matchedNotes = notes
+      .filter(
+        (n) =>
+          n.title.toLowerCase().includes(q) ||
+          n.content.toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+
+    return {
+      matchedCourses,
+      matchedMaterials,
+      matchedAssignments,
+      matchedNotes,
+    };
+  }, [searchQuery, courses, materials, assignments, notes]);
+
+  const openAddAssignmentModal = useCallback((courseId?: string) => {
+    setDefaultAssignmentCourseId(courseId);
+    setAddAssignmentOpen(true);
+  }, []);
+
+  const contextValue = useMemo<AppShellContextValue>(
+    () => ({
+      openAddAssignmentModal,
+      openCampusLinksModal: () => setCampusLinksOpen(true),
+      openSettingsModal: () => setSettingsOpen(true),
+      triggerTestNotification,
+      showToast,
+    }),
+    [openAddAssignmentModal, triggerTestNotification, showToast]
+  );
+
+  const initials = getInitials(user.fullName, user.email);
+  const hasAnySearchHit =
+    searchResults.matchedCourses.length > 0 ||
+    searchResults.matchedMaterials.length > 0 ||
+    searchResults.matchedAssignments.length > 0 ||
+    searchResults.matchedNotes.length > 0;
+
+  return (
+    <AppShellContext.Provider value={contextValue}>
+      <div className="min-h-screen w-full bg-canvas text-on-surface">
+        {/* Offline Status Thin Banner */}
+        <AnimatePresence>
+          {!pwa.isOnline && (
+            <motion.div
+              key="offline-banner"
+              initial={{ opacity: 0, y: -16 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.2, ease: EASE_SURFACE },
+              }}
+              exit={{
+                opacity: 0,
+                y: -16,
+                transition: { duration: 0.16, ease: EASE_SURFACE },
+              }}
+              role="status"
+              className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-amber-100 border-b border-amber-200 px-4 py-1.5 text-xs font-semibold text-amber-900"
+            >
+              <WifiOff className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Mode Offline — menampilkan jadwal &amp; data terakhir yang tersimpan di perangkat.
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="mx-auto flex max-w-[1480px] gap-3.5 px-3 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:gap-5 lg:px-6 lg:pt-5 lg:pb-6">
+          {/* Desktop Left Slim Floating Icon Rail */}
+          <aside
+            aria-label="Navigasi utama"
+            className="hidden lg:flex w-[68px] shrink-0 flex-col items-center justify-between bento-card py-4 sticky top-5 h-[calc(100vh-2.5rem)]"
+          >
+            <Link
+              href="/"
+              title="Cidy Dashboard"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl hover:bg-surface-recessed transition"
+            >
+              <CidyLogo size={26} />
+            </Link>
+
+            <nav className="flex flex-col items-center gap-2.5">
+              {RAIL_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isPathActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative flex h-11 w-11 items-center justify-center rounded-full transition-colors",
+                      active
+                        ? "text-primary"
+                        : "text-on-surface-muted hover:bg-surface-recessed hover:text-on-surface"
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="cidy-rail-active"
+                        transition={SPRING_TAB}
+                        className="absolute inset-0 rounded-full rail-btn-active"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-[19px] w-[19px]" strokeWidth={2} />
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="Pengaturan Profil & Semester"
+                aria-label="Pengaturan"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-recessed hover:text-on-surface transition cursor-pointer"
+              >
+                <Settings className="h-[18px] w-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                title="Keluar"
+                aria-label="Keluar dari akun"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-muted hover:bg-red-50 hover:text-red-600 transition disabled:opacity-50 cursor-pointer"
+              >
+                <LogOut className="h-[18px] w-[18px]" />
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Column */}
+          <div className="flex-1 min-w-0 flex flex-col gap-3.5 lg:gap-5">
+            {/* Desktop Top Floating Header Bar (rounded-[22px]) */}
+            <header className="hidden lg:flex items-center justify-between gap-4 bento-card rounded-[22px]! px-4 py-3 relative z-30">
+              <div className="flex items-center gap-2.5">
+                {HEADER_TABS.map((tab) => {
+                  const active = isPathActive(tab.href);
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className={cn(
+                        "relative inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors",
+                        active
+                          ? "text-on-surface"
+                          : "floating-pill text-on-surface-muted hover:text-on-surface"
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="cidy-top-tab"
+                          transition={SPRING_TAB}
+                          className="absolute inset-0 rounded-full floating-pill-active"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </Link>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  title="Pencarian Global (Ctrl+K)"
+                  aria-label="Buka pencarian global (Ctrl+K)"
+                  className={cn(
+                    "flex h-10 w-10 items-center justify-center rounded-full cursor-pointer",
+                    searchOpen
+                      ? "floating-pill-active text-primary"
+                      : "floating-pill text-on-surface-muted hover:text-on-surface"
+                  )}
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {/* Brankas Link Kampus overlapping circles */}
+                <div className="flex items-center -space-x-2">
+                  {campusLinks.slice(0, 4).map((link) => {
+                    const safeHref = sanitizeExternalUrl(link.url);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        key={link.id}
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`${link.label} — buka portal`}
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-[10px] font-bold tracking-tight ring-2 ring-white shadow-xs transition hover:-translate-y-0.5 hover:z-10"
+                        style={{
+                          backgroundColor: link.bg_hex,
+                          color: link.text_hex,
+                        }}
+                      >
+                        {link.short_code.slice(0, 3)}
+                      </a>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setCampusLinksOpen(true)}
+                    title="Kelola Brankas Link Kampus"
+                    aria-label="Kelola Brankas Link Kampus"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted ring-2 ring-white hover:bg-cobalt-soft hover:text-primary transition cursor-pointer"
+                  >
+                    {campusLinks.length === 0 ? (
+                      <Link2 className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+
+                {/* + Tambah Tugas */}
+                <button
+                  type="button"
+                  onClick={() => openAddAssignmentModal()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full floating-pill px-4 text-xs font-semibold text-on-surface cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 text-primary" />
+                  <span>Tambah Tugas</span>
+                </button>
+
+                {/* Profile Avatar -> opens Settings */}
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  title={`${user.fullName} (${user.email}) — Pengaturan`}
+                  aria-label="Buka pengaturan profil"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-cobalt-soft to-sky-glass/45 border border-white text-xs font-bold text-primary shadow-xs cursor-pointer hover:ring-2 hover:ring-cobalt/30 transition"
+                >
+                  {initials}
+                </button>
+
+                {/* PWA Notification Bell -> opens Pusat Notifikasi */}
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(true)}
+                  title="Pusat Notifikasi PWA"
+                  aria-label="Pusat Notifikasi PWA"
+                  className={cn(
+                    "relative flex h-10 w-10 items-center justify-center rounded-full cursor-pointer",
+                    notifOpen
+                      ? "floating-pill-active text-primary"
+                      : "floating-pill text-on-surface-muted hover:text-primary"
+                  )}
+                >
+                  <Bell className="h-[18px] w-[18px]" />
+                  <span
+                    className={cn(
+                      "absolute top-2 right-2.5 h-2 w-2 rounded-full ring-2 ring-white",
+                      pwa.pushState.subscribed ? "bg-emerald-start" : "bg-cobalt"
+                    )}
+                  />
+                </button>
+              </div>
+            </header>
+
+            {/* Mobile PWA Compact Header (< lg) */}
+            <header className="flex lg:hidden items-center justify-between gap-2 bento-card rounded-[20px]! px-3 py-2 sm:px-3.5 sm:py-2.5 sticky top-3 z-30">
+              <Link href="/" className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="shrink-0">
+                  <CidyLogo size={24} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-tight text-on-surface">
+                    Cidy
+                  </span>
+                  <span className="block text-[10px] text-on-surface-muted truncate">
+                    {user.fullName}
+                  </span>
+                </div>
+              </Link>
+
+              <div className="flex items-center gap-1 min-[380px]:gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Cari global"
+                  className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full floating-pill text-on-surface-muted cursor-pointer"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(true)}
+                  aria-label="Pusat Notifikasi"
+                  className="relative flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full floating-pill text-on-surface-muted cursor-pointer"
+                >
+                  <Bell className="h-4 w-4" />
+                  <span
+                    className={cn(
+                      "absolute top-2 right-2 sm:top-2.5 sm:right-2.5 h-2 w-2 rounded-full ring-2 ring-white",
+                      pwa.pushState.subscribed ? "bg-emerald-start" : "bg-cobalt"
+                    )}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAddAssignmentModal()}
+                  aria-label="Tambah Tugas"
+                  className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-primary text-white shadow-sm shadow-primary/30 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label="Pengaturan"
+                  className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full floating-pill text-on-surface-muted cursor-pointer"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              </div>
+            </header>
+
+            {/* Page Content with smooth PageTransition */}
+            <main className="flex-1 min-w-0">
+              <PageTransition>{children}</PageTransition>
+            </main>
+          </div>
+        </div>
+
+        {/* Mobile Floating Bottom Navigation Bar (< lg) */}
+        <nav
+          aria-label="Navigasi bawah mobile"
+          className="fixed inset-x-0 bottom-0 z-40 lg:hidden px-3 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pointer-events-none"
+        >
+          <div className="pointer-events-auto mx-auto grid grid-cols-5 max-w-md items-center rounded-[24px] bg-white/92 backdrop-blur-md border border-white/80 shadow-[0_10px_30px_rgba(17,24,39,0.10)] px-2 py-1.5">
+            {RAIL_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isPathActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-[46px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 transition-colors",
+                    active
+                      ? "text-primary"
+                      : "text-on-surface-muted hover:text-on-surface"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="cidy-mobile-nav"
+                      transition={SPRING_TAB}
+                      className="absolute inset-y-0.5 inset-x-0.5 rounded-2xl bg-linear-to-b from-[#F0F6FF] to-[#E2EEFF] border border-sky-glass/45 shadow-[inset_0_1px_2px_rgba(59,130,246,0.08)]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-[18px] w-[18px]" strokeWidth={2} />
+                  <span className="relative z-10 text-[10px] font-semibold leading-none truncate max-w-full">
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Global Search Modal (Ctrl+K / Cmd+K) */}
+        <AnimatePresence>
+          {searchOpen && (
+            <AnimatedModal
+              key="global-search-modal"
+              onClose={() => setSearchOpen(false)}
+              ariaLabel="Pencarian global Cidy"
+              align="top"
+              panelClassName="max-w-xl overflow-hidden"
+            >
+              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border-subtle">
+                <Search className="h-4 w-4 text-primary shrink-0" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari mata kuliah, materi, tugas, atau catatan..."
+                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-muted/75 outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Bersihkan kata kunci"
+                    className="text-on-surface-muted hover:text-on-surface cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+                <kbd className="hidden sm:inline-flex rounded-lg bg-surface-recessed px-2 py-0.5 text-[10px] font-semibold text-on-surface-muted border border-border-subtle">
+                  ESC
+                </kbd>
+              </div>
+
+              <div className="max-h-[60vh] overflow-y-auto thin-scrollbar p-3 space-y-3">
+                {!hasAnySearchHit ? (
+                  <p className="py-8 text-center text-xs text-on-surface-muted">
+                    Tidak ada hasil untuk &ldquo;{searchQuery}&rdquo;.
+                  </p>
+                ) : (
+                  <>
+                    {searchResults.matchedCourses.length > 0 && (
+                      <div>
+                        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
+                          Mata Kuliah
+                        </p>
+                        {searchResults.matchedCourses.map((c) => (
+                          <Link
+                            key={c.id}
+                            href={`/courses/${c.id}`}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs hover:bg-surface-recessed transition"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className="h-3 w-3 rounded-full shrink-0"
+                                style={{ backgroundColor: c.color_hex }}
+                              />
+                              <span className="font-bold text-on-surface truncate">
+                                {c.name}
+                              </span>
+                            </span>
+                            <span className="text-[11px] text-on-surface-muted shrink-0">
+                              {c.short_code}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.matchedMaterials.length > 0 && (
+                      <div>
+                        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
+                          Materi Belajar
+                        </p>
+                        {searchResults.matchedMaterials.map((m) => (
+                          <Link
+                            key={m.id}
+                            href={`/courses/${m.course_id}?tab=materials`}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs hover:bg-surface-recessed transition"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <FileText className="h-3.5 w-3.5 text-primary shrink-0" />
+                              <span className="font-semibold text-on-surface truncate">
+                                {m.title}
+                              </span>
+                            </span>
+                            <span className="text-[10px] text-on-surface-muted shrink-0">
+                              {courseById.get(m.course_id)?.short_code ?? "MK"} •
+                              M{m.week_number}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.matchedAssignments.length > 0 && (
+                      <div>
+                        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
+                          Tugas
+                        </p>
+                        {searchResults.matchedAssignments.map((a) => (
+                          <Link
+                            key={a.id}
+                            href={`/assignments?open=${a.id}`}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs hover:bg-surface-recessed transition"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <ClipboardCheck className="h-3.5 w-3.5 text-violet-start shrink-0" />
+                              <span className="font-semibold text-on-surface truncate">
+                                {a.title}
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-semibold text-on-surface-muted shrink-0">
+                              {a.status === "submitted" ? "Selesai" : "Aktif"}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.matchedNotes.length > 0 && (
+                      <div>
+                        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
+                          Catatan
+                        </p>
+                        {searchResults.matchedNotes.map((n) => (
+                          <Link
+                            key={n.id}
+                            href={
+                              n.course_id
+                                ? `/courses/${n.course_id}?tab=notes`
+                                : "/#quick-notes"
+                            }
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs hover:bg-surface-recessed transition"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <StickyNote className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                              <span className="font-semibold text-on-surface truncate">
+                                {n.title}
+                              </span>
+                            </span>
+                            <span className="text-[10px] text-on-surface-muted shrink-0">
+                              {n.course_id
+                                ? courseById.get(n.course_id)?.short_code ?? "MK"
+                                : "Umum"}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between px-4 py-2.5 bg-surface-recessed text-[11px] text-on-surface-muted">
+                <span>Tekan Ctrl+K / Cmd+K kapan saja untuk mencari</span>
+                <span>
+                  {courses.length} matkul • {assignments.length} tugas
+                </span>
+              </div>
+            </AnimatedModal>
+          )}
+        </AnimatePresence>
+
+        {/* Global Floating Toast */}
+        <AnimatedToast toast={toast} />
+
+        {/* Interactive Modals with AnimatePresence exit transitions */}
+        <AnimatePresence>
+          {addAssignmentOpen && (
+            <AddAssignmentModal
+              key="add-assignment-modal"
+              open={addAssignmentOpen}
+              onClose={() => setAddAssignmentOpen(false)}
+              courses={courses}
+              defaultCourseId={defaultAssignmentCourseId}
+              onSuccess={(msg) => showToast(msg, "success")}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {campusLinksOpen && (
+            <CampusLinksModal
+              key="campus-links-modal"
+              open={campusLinksOpen}
+              onClose={() => setCampusLinksOpen(false)}
+              links={campusLinks}
+              onSuccess={(msg) => showToast(msg, "success")}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {settingsOpen && (
+            <SettingsModal
+              key="settings-modal"
+              userId={user.id}
+              initialFullName={user.fullName}
+              initialReminderMin={defaultClassReminderMin}
+              semesters={semesters}
+              activeSemesterId={activeSemester?.id ?? null}
+              canInstall={pwa.canInstall}
+              onInstallApp={() => void handleInstallApp()}
+              onClose={() => setSettingsOpen(false)}
+              onOpenCampusLinks={() => setCampusLinksOpen(true)}
+              onLogout={() => void handleLogout()}
+              onSuccess={(msg) => showToast(msg, "success")}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {notifOpen && (
+            <NotificationPopover
+              key="notification-popover"
+              pushState={pwa.pushState}
+              busy={pwa.busy}
+              canInstall={pwa.canInstall}
+              reminderLogs={reminderLogs}
+              schedules={schedules}
+              assignments={assignments}
+              onEnablePush={() => void handleEnablePush()}
+              onDisablePush={() => void handleDisablePush()}
+              onSendTestPush={() => void triggerTestNotification()}
+              onInstallApp={() => void handleInstallApp()}
+              onClose={() => setNotifOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+    </AppShellContext.Provider>
+  );
+}

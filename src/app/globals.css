@@ -1,26 +1,124 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-canvas: #EEF1F6;
+  --color-surface: #FFFFFF;
+  --color-surface-recessed: #F5F7FA;
+  --color-on-surface: #111827;
+  --color-on-surface-muted: #6B7280;
+  --color-border-subtle: #E5E7EB;
+  --color-primary: #2563EB;
+  --color-cobalt: #3B82F6;
+  --color-cobalt-soft: #EFF6FF;
+  --color-solar-yellow: #FFE033;
+  --color-violet-start: #7C3AED;
+  --color-violet-end: #A78BFA;
+  --color-emerald-start: #10B981;
+  --color-emerald-end: #34D399;
+  --color-sky-glass: #93C5FD;
+
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-on-surface);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Soft Bento Card Elevation */
+.bento-card {
+  background: #FFFFFF;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05),
+              0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* Floating White Pill Tab & Button */
+.floating-pill {
+  background: #FFFFFF;
+  border: 1px solid rgba(229, 231, 235, 0.8);
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  transition: all 150ms ease-out;
+}
+.floating-pill:hover {
+  background: #F8FAFC;
+  transform: translateY(-1px);
+}
+.floating-pill-active {
+  background: linear-gradient(180deg, #F4F8FF 0%, #EAF2FF 100%);
+  border: 1px solid rgba(147, 197, 253, 0.7);
+  box-shadow: inset 0 1px 2px rgba(59, 130, 246, 0.1),
+              0 2px 8px rgba(59, 130, 246, 0.08);
+  color: #111827;
+}
+
+/* Left Sidebar Active Soft Halo */
+.rail-btn-active {
+  background: linear-gradient(180deg, #F0F6FF 0%, #E0ECFF 100%);
+  border: 1px solid rgba(147, 197, 253, 0.85);
+  box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.1);
+  color: #2563EB;
+}
+
+/* Diagonal Hatching untuk Weekend / Slot Kosong */
+.hatch-slot {
+  background-color: #EFF2F7;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    rgba(203, 213, 225, 0.55) 5px,
+    rgba(203, 213, 225, 0.55) 6.5px
+  );
+  border-radius: 12px;
+}
+
+/* Frosted Glass Tilted Pill (Pending Assignments) */
+.glass-pending-pill {
+  background: linear-gradient(135deg, rgba(186, 220, 255, 0.78) 0%, rgba(147, 197, 253, 0.65) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 24px -6px rgba(59, 130, 246, 0.28),
+              inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transform: rotate(-1.5deg);
+}
+
+/* Warm Solar Yellow Urgent Class Card */
+.solar-urgent-card {
+  background: linear-gradient(135deg, #FFE44D 0%, #FFD426 100%);
+  box-shadow: 0 10px 24px -8px rgba(234, 179, 8, 0.35);
+}
+
+/* 3D Frosted Blue Glass Orb (Quick Notes Companion) */
+.glass-orb-3d {
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #CFE7FF 24%, #7BB8FA 58%, #3B82F6 100%);
+  box-shadow:
+    inset -8px -10px 20px rgba(37, 99, 235, 0.35),
+    inset 6px 6px 14px rgba(255, 255, 255, 0.85),
+    0 18px 34px -8px rgba(59, 130, 246, 0.42);
+}
+
+/* Custom Scrollbar Halus untuk Timeline */
+.thin-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+/* Sembunyikan scrollbar horizontal pada date strip mobile */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
