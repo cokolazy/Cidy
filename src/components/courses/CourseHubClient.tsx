@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +20,7 @@ import {
   Clock,
   Copy,
   Download,
+  Edit2,
   ExternalLink,
   Eye,
   FileText,
@@ -34,10 +34,8 @@ import {
   Square,
   StickyNote,
   Trash2,
-  Upload,
   User,
   Video,
-  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
@@ -46,14 +44,11 @@ import {
   createCidySignedUrl,
   deleteCidyFile,
   getFileKind,
-  uploadCidyFile,
-  validateStorageFile,
 } from "@/lib/supabase/storage";
 import type {
   Assignment,
   Course,
   Material,
-  MaterialType,
   QuickNote,
   Schedule,
 } from "@/types/database";
@@ -61,7 +56,6 @@ import { useAppShellActions } from "@/components/layout/AppShell";
 import { ScheduleFormModal } from "@/components/modals/ScheduleFormModal";
 import { FilePreviewModal } from "@/components/modals/FilePreviewModal";
 import { AssignmentDetailModal } from "@/components/assignments/AssignmentDetailModal";
-import { AnimatedModal } from "@/components/motion/MotionPrimitives";
 import {
   EASE_SURFACE,
   SPRING_TAB,
@@ -99,298 +93,6 @@ const DAY_NAMES = [
 function normalizeTab(t?: string): HubTab {
   if (t === "materials" || t === "assignments" || t === "notes") return t;
   return "overview";
-}
-
-function AddMaterialModal({
-  userId,
-  courseId,
-  onClose,
-  onSuccess,
-}: {
-  userId: string;
-  courseId: string;
-  onClose: () => void;
-  onSuccess: (msg: string) => void;
-}) {
-  const router = useRouter();
-  const [weekNumber, setWeekNumber] = useState(1);
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState<MaterialType>("file");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [externalUrl, setExternalUrl] = useState("");
-  const [contentMd, setContentMd] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    if (!title.trim()) {
-      setErrorMsg("Judul materi wajib diisi.");
-      return;
-    }
-
-    if (type === "file") {
-      if (!selectedFile) {
-        setErrorMsg("Pilih file PDF, PPTX, DOCX, atau Gambar (maks 15 MB).");
-        return;
-      }
-      const err = validateStorageFile(selectedFile);
-      if (err) {
-        setErrorMsg(err);
-        return;
-      }
-    }
-
-    const cleanUrl = externalUrl.trim();
-    const normalizedUrl =
-      type === "link"
-        ? sanitizeExternalUrl(cleanUrl, { autoHttps: true })
-        : null;
-    if (type === "link" && !normalizedUrl) {
-      setErrorMsg("URL tautan harus berupa alamat http:// atau https:// yang valid.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const supabase = createClient();
-      let fileUrl: string | null = null;
-      let fileName: string | null = null;
-
-      if (type === "file" && selectedFile) {
-        const uploaded = await uploadCidyFile(
-          supabase,
-          userId,
-          "materials",
-          selectedFile
-        );
-        fileUrl = uploaded.path;
-        fileName = uploaded.fileName;
-      }
-
-      const { error } = await supabase.from("materials").insert({
-        user_id: userId,
-        course_id: courseId,
-        week_number: Math.max(1, Math.min(16, Number(weekNumber) || 1)),
-        title: title.trim(),
-        type,
-        file_url: fileUrl,
-        file_name: fileName,
-        external_url: normalizedUrl,
-        content_md: type === "note" ? contentMd.trim() || null : null,
-        is_completed: false,
-      });
-
-      if (error) {
-        if (fileUrl) await deleteCidyFile(supabase, [fileUrl]);
-        setErrorMsg(`Gagal menyimpan materi: ${error.message}`);
-        return;
-      }
-
-      onSuccess("Materi baru berhasil ditambahkan.");
-      onClose();
-      router.refresh();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Gagal menambahkan materi."
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <AnimatedModal
-      onClose={onClose}
-      ariaLabelledBy="add-material-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6"
-    >
-        <div className="flex items-center justify-between gap-2 mb-5">
-          <div>
-            <h2
-              id="add-material-title"
-              className="text-lg font-bold text-on-surface"
-            >
-              Tambah Materi Belajar
-            </h2>
-            <p className="text-xs text-on-surface-muted">
-              Unggah slide/PDF (maks 15 MB), tautan video/Drive, atau catatan mandiri.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {errorMsg && (
-          <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-            {errorMsg}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { value: "file", label: "Upload File" },
-                { value: "link", label: "Link / Video" },
-                { value: "note", label: "Catatan Teks" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setType(opt.value)}
-                className={cn(
-                  "h-10 rounded-full text-xs font-semibold cursor-pointer",
-                  type === opt.value
-                    ? "floating-pill-active"
-                    : "floating-pill text-on-surface-muted"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label
-                htmlFor="mat-week"
-                className="block text-xs font-semibold text-on-surface mb-1"
-              >
-                Pertemuan Ke-
-              </label>
-              <select
-                id="mat-week"
-                value={weekNumber}
-                onChange={(e) => setWeekNumber(Number(e.target.value))}
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
-              >
-                {Array.from({ length: 16 }, (_, i) => i + 1).map((w) => (
-                  <option key={w} value={w}>
-                    Pertemuan {w}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="mat-title"
-                className="block text-xs font-semibold text-on-surface mb-1"
-              >
-                Judul Materi
-              </label>
-              <input
-                id="mat-title"
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Contoh: Slide Bab 4 — Normalisasi Database"
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
-              />
-            </div>
-          </div>
-
-          {type === "file" && (
-            <div className="rounded-2xl border border-dashed border-sky-glass bg-cobalt-soft/40 p-5 text-center space-y-2">
-              <Upload className="mx-auto h-6 w-6 text-primary" />
-              <p className="text-xs font-semibold text-on-surface">
-                {selectedFile
-                  ? `${selectedFile.name} (${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)`
-                  : "Pilih berkas PDF, PPTX, DOCX, XLSX, ZIP, atau Gambar"}
-              </p>
-              <p className="text-[11px] text-on-surface-muted">
-                Maksimal 15 MB • Disimpan privat di bucket cidy-files
-              </p>
-              <label className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white border border-border-subtle px-4 text-xs font-semibold text-primary shadow-2xs hover:bg-cobalt-soft cursor-pointer">
-                <span>{selectedFile ? "Ganti File" : "Pilih File"}</span>
-                <input
-                  type="file"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setSelectedFile(f);
-                    if (f && !title.trim()) {
-                      setTitle(f.name.replace(/\.[^/.]+$/, ""));
-                    }
-                  }}
-                />
-              </label>
-            </div>
-          )}
-
-          {type === "link" && (
-            <div>
-              <label
-                htmlFor="mat-url"
-                className="block text-xs font-semibold text-on-surface mb-1"
-              >
-                Tautan (YouTube, Google Drive, GitHub, Artikel)
-              </label>
-              <input
-                id="mat-url"
-                type="text"
-                required
-                value={externalUrl}
-                onChange={(e) => setExternalUrl(e.target.value)}
-                placeholder="https://youtube.com/... atau https://drive.google.com/..."
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
-              />
-            </div>
-          )}
-
-          {type === "note" && (
-            <div>
-              <label
-                htmlFor="mat-note"
-                className="block text-xs font-semibold text-on-surface mb-1"
-              >
-                Ringkasan / Catatan Mandiri
-              </label>
-              <textarea
-                id="mat-note"
-                rows={5}
-                value={contentMd}
-                onChange={(e) => setContentMd(e.target.value)}
-                placeholder="Tulis poin-poin penting, rumus, atau rangkuman pertemuan..."
-                className="w-full rounded-2xl border border-border-subtle bg-surface-recessed p-3.5 text-sm outline-none focus:border-cobalt focus:bg-white resize-none"
-              />
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-full floating-pill px-4 text-xs font-semibold text-on-surface-muted cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
-              <span>Simpan Materi</span>
-            </button>
-          </div>
-        </form>
-    </AnimatedModal>
-  );
 }
 
 function CourseNotesTab({
@@ -727,14 +429,14 @@ export function CourseHubClient({
   serverNowIso,
 }: CourseHubClientProps) {
   const router = useRouter();
-  const { showToast, openAddAssignmentModal } = useAppShellActions();
+  const { showToast, openAddAssignmentModal, openAddMaterialModal } =
+    useAppShellActions();
 
   const [activeTab, setActiveTab] = useState<HubTab>(() =>
     normalizeTab(initialTab)
   );
   const [attendanceBusy, setAttendanceBusy] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [materialModalOpen, setMaterialModalOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<{
     path: string;
     name: string;
@@ -1266,7 +968,7 @@ export function CourseHubClient({
             </div>
             <button
               type="button"
-              onClick={() => setMaterialModalOpen(true)}
+              onClick={() => openAddMaterialModal(course.id)}
               className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-white shadow-sm shadow-primary/25 hover:bg-blue-700 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -1439,6 +1141,18 @@ export function CourseHubClient({
 
                                 <button
                                   type="button"
+                                  onClick={() =>
+                                    openAddMaterialModal(course.id, mat)
+                                  }
+                                  aria-label={`Edit materi ${mat.title}`}
+                                  title="Edit materi"
+                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-cobalt-soft hover:text-primary cursor-pointer"
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
                                   disabled={busyMaterialId === mat.id}
                                   onClick={() => handleDeleteMaterial(mat)}
                                   aria-label={`Hapus materi ${mat.title}`}
@@ -1572,18 +1286,6 @@ export function CourseHubClient({
             defaultCourseId={course.id}
             defaultReminderMin={defaultReminderMin}
             onClose={() => setScheduleModalOpen(false)}
-            onSuccess={(msg) => showToast(msg, "success")}
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {materialModalOpen && (
-          <AddMaterialModal
-            key="hub-material-modal"
-            userId={userId}
-            courseId={course.id}
-            onClose={() => setMaterialModalOpen(false)}
             onSuccess={(msg) => showToast(msg, "success")}
           />
         )}

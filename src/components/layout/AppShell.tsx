@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,8 +16,10 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  ChevronDown,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   LayoutGrid,
   Link2,
   LogOut,
@@ -42,6 +45,7 @@ import type {
 } from "@/types/database";
 import { CidyLogo } from "@/components/ui/CidyLogo";
 import { AddAssignmentModal } from "@/components/modals/AddAssignmentModal";
+import { AddMaterialModal } from "@/components/modals/AddMaterialModal";
 import { CampusLinksModal } from "@/components/modals/CampusLinksModal";
 import { SettingsModal } from "@/components/modals/SettingsModal";
 import { NotificationPopover } from "@/components/pwa/NotificationPopover";
@@ -63,6 +67,10 @@ export interface AppShellUser {
 
 interface AppShellContextValue {
   openAddAssignmentModal: (defaultCourseId?: string) => void;
+  openAddMaterialModal: (
+    defaultCourseId?: string,
+    material?: Material | null
+  ) => void;
   openCampusLinksModal: () => void;
   openSettingsModal: () => void;
   triggerTestNotification: () => Promise<void>;
@@ -94,17 +102,27 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const RAIL_ITEMS = [
+const DESKTOP_RAIL_ITEMS = [
   { label: "Dashboard", href: "/", icon: LayoutGrid },
   { label: "Jadwal", href: "/schedule", icon: CalendarDays },
   { label: "Matkul", href: "/courses", icon: BookOpen },
+  { label: "Materi", href: "/materials", icon: FolderOpen },
   { label: "Tugas", href: "/assignments", icon: ClipboardCheck },
   { label: "Catatan", href: "/#quick-notes", icon: StickyNote },
+] as const;
+
+const MOBILE_NAV_ITEMS = [
+  { label: "Dashboard", href: "/", icon: LayoutGrid },
+  { label: "Jadwal", href: "/schedule", icon: CalendarDays },
+  { label: "Matkul", href: "/courses", icon: BookOpen },
+  { label: "Materi", href: "/materials", icon: FolderOpen },
+  { label: "Tugas", href: "/assignments", icon: ClipboardCheck },
 ] as const;
 
 const HEADER_TABS = [
   { label: "Dashboard", href: "/" },
   { label: "Mata Kuliah", href: "/courses" },
+  { label: "Materi", href: "/materials" },
   { label: "Tugas", href: "/assignments" },
 ] as const;
 
@@ -139,6 +157,14 @@ export function AppShell({
   const [defaultAssignmentCourseId, setDefaultAssignmentCourseId] = useState<
     string | undefined
   >(undefined);
+  const [addMaterialOpen, setAddMaterialOpen] = useState(false);
+  const [defaultMaterialCourseId, setDefaultMaterialCourseId] = useState<
+    string | undefined
+  >(undefined);
+  const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
+  const [quickAddMenu, setQuickAddMenu] = useState<"desktop" | "mobile" | null>(
+    null
+  );
   const [campusLinksOpen, setCampusLinksOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -150,6 +176,9 @@ export function AppShell({
     variant: "info" | "success" | "error";
   } | null>(null);
 
+  const desktopQuickAddRef = useRef<HTMLDivElement | null>(null);
+  const mobileQuickAddRef = useRef<HTMLDivElement | null>(null);
+
   // Shortcut Ctrl+K / Cmd+K untuk pencarian global
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -159,11 +188,28 @@ export function AppShell({
       } else if (e.key === "Escape") {
         setSearchOpen(false);
         setNotifOpen(false);
+        setQuickAddMenu(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!quickAddMenu) return;
+    function onPointerDown(e: PointerEvent) {
+      const target = e.target as Node | null;
+      if (
+        desktopQuickAddRef.current?.contains(target) ||
+        mobileQuickAddRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setQuickAddMenu(null);
+    }
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, [quickAddMenu]);
 
   const showToast = useCallback(
     (message: string, variant: "info" | "success" | "error" = "success") => {
@@ -291,19 +337,36 @@ export function AppShell({
   }, [searchQuery, courses, materials, assignments, notes]);
 
   const openAddAssignmentModal = useCallback((courseId?: string) => {
+    setQuickAddMenu(null);
     setDefaultAssignmentCourseId(courseId);
     setAddAssignmentOpen(true);
   }, []);
 
+  const openAddMaterialModal = useCallback(
+    (courseId?: string, material?: Material | null) => {
+      setQuickAddMenu(null);
+      setDefaultMaterialCourseId(courseId);
+      setEditingMaterial(material ?? null);
+      setAddMaterialOpen(true);
+    },
+    []
+  );
+
   const contextValue = useMemo<AppShellContextValue>(
     () => ({
       openAddAssignmentModal,
+      openAddMaterialModal,
       openCampusLinksModal: () => setCampusLinksOpen(true),
       openSettingsModal: () => setSettingsOpen(true),
       triggerTestNotification,
       showToast,
     }),
-    [openAddAssignmentModal, triggerTestNotification, showToast]
+    [
+      openAddAssignmentModal,
+      openAddMaterialModal,
+      triggerTestNotification,
+      showToast,
+    ]
   );
 
   const initials = getInitials(user.fullName, user.email);
@@ -358,7 +421,7 @@ export function AppShell({
             </Link>
 
             <nav className="flex flex-col items-center gap-2.5">
-              {RAIL_ITEMS.map((item) => {
+              {DESKTOP_RAIL_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = isPathActive(item.href);
                 return (
@@ -495,15 +558,94 @@ export function AppShell({
                   </button>
                 </div>
 
-                {/* + Tambah Tugas */}
-                <button
-                  type="button"
-                  onClick={() => openAddAssignmentModal()}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full floating-pill px-4 text-xs font-semibold text-on-surface cursor-pointer"
-                >
-                  <Plus className="h-4 w-4 text-primary" />
-                  <span>Tambah Tugas</span>
-                </button>
+                {/* Quick Add Menu (+ Tambah Materi / + Tambah Tugas) */}
+                <div ref={desktopQuickAddRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuickAddMenu((prev) =>
+                        prev === "desktop" ? null : "desktop"
+                      )
+                    }
+                    aria-expanded={quickAddMenu === "desktop"}
+                    aria-haspopup="menu"
+                    className={cn(
+                      "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-on-surface cursor-pointer",
+                      quickAddMenu === "desktop"
+                        ? "floating-pill-active"
+                        : "floating-pill"
+                    )}
+                  >
+                    <Plus className="h-4 w-4 text-primary" />
+                    <span>Tambah</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 text-on-surface-muted transition-transform duration-150",
+                        quickAddMenu === "desktop" && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {quickAddMenu === "desktop" && (
+                      <motion.div
+                        key="desktop-quick-add-menu"
+                        role="menu"
+                        initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          scale: 1,
+                          transition: { duration: 0.16, ease: EASE_SURFACE },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: 4,
+                          scale: 0.97,
+                          transition: { duration: 0.12, ease: EASE_SURFACE },
+                        }}
+                        className="absolute right-0 top-full mt-2 w-60 rounded-[20px] bg-white border border-slate-100 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.18)] p-1.5 z-50 space-y-1"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openAddMaterialModal()}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-cobalt-soft/65 transition cursor-pointer"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cobalt-soft text-primary">
+                            <FolderOpen className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-on-surface">
+                              + Tambah Materi
+                            </span>
+                            <span className="block text-[11px] text-on-surface-muted truncate">
+                              Upload file, link, atau catatan
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openAddAssignmentModal()}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-surface-recessed transition cursor-pointer"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                            <ClipboardCheck className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-on-surface">
+                              + Tambah Tugas
+                            </span>
+                            <span className="block text-[11px] text-on-surface-muted truncate">
+                              Catat deadline &amp; link LMS
+                            </span>
+                          </span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
 
                 {/* Profile Avatar -> opens Settings */}
                 <button
@@ -579,14 +721,87 @@ export function AppShell({
                     )}
                   />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openAddAssignmentModal()}
-                  aria-label="Tambah Tugas"
-                  className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-primary text-white shadow-sm shadow-primary/30 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+                <div ref={mobileQuickAddRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuickAddMenu((prev) =>
+                        prev === "mobile" ? null : "mobile"
+                      )
+                    }
+                    aria-label="Menu tambah cepat"
+                    aria-expanded={quickAddMenu === "mobile"}
+                    aria-haspopup="menu"
+                    className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-primary text-white shadow-sm shadow-primary/30 cursor-pointer"
+                  >
+                    <Plus
+                      className={cn(
+                        "h-4 w-4 transition-transform duration-150",
+                        quickAddMenu === "mobile" && "rotate-45"
+                      )}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {quickAddMenu === "mobile" && (
+                      <motion.div
+                        key="mobile-quick-add-menu"
+                        role="menu"
+                        initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          scale: 1,
+                          transition: { duration: 0.16, ease: EASE_SURFACE },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: 4,
+                          scale: 0.96,
+                          transition: { duration: 0.12, ease: EASE_SURFACE },
+                        }}
+                        className="absolute right-0 top-full mt-2 w-56 rounded-[20px] bg-white border border-slate-100 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.2)] p-1.5 z-50 space-y-1"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openAddMaterialModal()}
+                          className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left hover:bg-cobalt-soft/65 transition cursor-pointer"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cobalt-soft text-primary">
+                            <FolderOpen className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-on-surface">
+                              + Tambah Materi
+                            </span>
+                            <span className="block text-[10px] text-on-surface-muted truncate">
+                              File, link, atau catatan
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openAddAssignmentModal()}
+                          className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left hover:bg-surface-recessed transition cursor-pointer"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                            <ClipboardCheck className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-on-surface">
+                              + Tambah Tugas
+                            </span>
+                            <span className="block text-[10px] text-on-surface-muted truncate">
+                              Deadline &amp; link LMS
+                            </span>
+                          </span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
@@ -611,7 +826,7 @@ export function AppShell({
           className="fixed inset-x-0 bottom-0 z-40 lg:hidden px-3 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pointer-events-none"
         >
           <div className="pointer-events-auto mx-auto grid grid-cols-5 max-w-md items-center rounded-[24px] bg-white/92 backdrop-blur-md border border-white/80 shadow-[0_10px_30px_rgba(17,24,39,0.10)] px-2 py-1.5">
-            {RAIL_ITEMS.map((item) => {
+            {MOBILE_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isPathActive(item.href);
               return (
@@ -806,7 +1021,8 @@ export function AppShell({
               <div className="flex items-center justify-between px-4 py-2.5 bg-surface-recessed text-[11px] text-on-surface-muted">
                 <span>Tekan Ctrl+K / Cmd+K kapan saja untuk mencari</span>
                 <span>
-                  {courses.length} matkul • {assignments.length} tugas
+                  {courses.length} matkul • {materials.length} materi •{" "}
+                  {assignments.length} tugas
                 </span>
               </div>
             </AnimatedModal>
@@ -817,6 +1033,23 @@ export function AppShell({
         <AnimatedToast toast={toast} />
 
         {/* Interactive Modals with AnimatePresence exit transitions */}
+        <AnimatePresence>
+          {addMaterialOpen && (
+            <AddMaterialModal
+              key={editingMaterial?.id ?? "new-material-modal"}
+              open={addMaterialOpen}
+              onClose={() => {
+                setAddMaterialOpen(false);
+                setEditingMaterial(null);
+              }}
+              courses={courses}
+              defaultCourseId={defaultMaterialCourseId}
+              material={editingMaterial}
+              onSuccess={(msg) => showToast(msg, "success")}
+            />
+          )}
+        </AnimatePresence>
+
         <AnimatePresence>
           {addAssignmentOpen && (
             <AddAssignmentModal

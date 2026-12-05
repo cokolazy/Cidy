@@ -139,6 +139,7 @@ export async function createSemesterAction(payload: {
 
   revalidatePath("/");
   revalidatePath("/courses");
+  revalidatePath("/materials");
   revalidatePath("/schedule");
   revalidatePath("/assignments");
 

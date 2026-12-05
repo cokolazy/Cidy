@@ -28,13 +28,21 @@ export function CourseProgressGrid({
           <h2 className="text-base font-bold text-on-surface">
             Progress Mata Kuliah
           </h2>
-          <Link
-            href="/courses"
-            className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
-          >
-            <span>Semua</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/materials"
+              className="lg:hidden inline-flex items-center rounded-full bg-cobalt-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+            >
+              Materi
+            </Link>
+            <Link
+              href="/courses"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
+            >
+              <span>Semua</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         {visibleCourses.length === 0 ? (
