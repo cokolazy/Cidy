@@ -21,11 +21,25 @@
 }
 
 @layer base {
+  html,
+  body {
+    touch-action: manipulation;
+  }
+
   body {
     background-color: var(--color-canvas);
     color: var(--color-on-surface);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Cegah iOS Safari auto-zoom saat fokus input/select/textarea di mobile (< lg) */
+@media (max-width: 1023px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 

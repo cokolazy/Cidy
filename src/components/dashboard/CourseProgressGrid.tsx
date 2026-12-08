@@ -114,15 +114,15 @@ export function CourseProgressGrid({
                     {/* Wide Progress Pill */}
                     <div className="mt-2.5 lg:mt-3.5">
                       <div className="relative h-6 lg:h-7 w-full overflow-hidden rounded-full bg-surface-recessed border border-slate-100">
-                        <motion.div
-                          initial={false}
-                          animate={{
-                            width: `${Math.max(materialPct, progress.total > 0 ? 12 : 0)}%`,
-                          }}
-                          transition={{ duration: 0.35, ease: EASE_SURFACE }}
-                          className="absolute inset-y-0 left-0 rounded-full opacity-22"
-                          style={{ backgroundColor: course.color_hex }}
-                        />
+                        {progress.completed > 0 && materialPct > 0 && (
+                          <motion.div
+                            initial={false}
+                            animate={{ width: `${materialPct}%` }}
+                            transition={{ duration: 0.35, ease: EASE_SURFACE }}
+                            className="absolute inset-y-0 left-0 rounded-full opacity-22"
+                            style={{ backgroundColor: course.color_hex }}
+                          />
+                        )}
                         <div className="relative z-10 flex h-full items-center justify-between px-2 lg:px-3 text-[10px] lg:text-[11px] font-bold text-on-surface">
                           <span className="truncate">
                             <span className="sm:hidden">

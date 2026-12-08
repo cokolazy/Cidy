@@ -84,10 +84,10 @@ function AnimatedModalFrame({
 
   const alignClass =
     align === "top"
-      ? "items-start justify-center pt-16 sm:pt-24 p-4"
+      ? "items-start justify-center px-3 sm:px-4 pt-[max(4rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:pt-24 lg:p-4"
       : align === "end"
-      ? "items-start justify-end p-3 pt-16 sm:p-5 sm:pt-20"
-      : "items-end sm:items-center justify-center p-2.5 sm:p-4";
+      ? "items-start justify-end px-3 pt-[max(4rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:p-5 lg:pt-20"
+      : "items-end sm:items-center justify-center px-2.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:p-4";
 
   return (
     <motion.div

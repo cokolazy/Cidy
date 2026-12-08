@@ -53,7 +53,7 @@ export function FilePreviewModal({
       onClose={onClose}
       ariaLabel={`Pratinjau ${fileName}`}
       backdropClassName="bg-slate-900/45"
-      panelClassName="flex flex-col max-w-4xl h-[85vh] overflow-hidden"
+      panelClassName="flex flex-col max-w-4xl h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:h-[85vh] overflow-hidden"
     >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border-subtle">

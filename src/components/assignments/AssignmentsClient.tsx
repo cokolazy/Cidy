@@ -250,13 +250,13 @@ export function AssignmentsClient({
         </div>
 
         {/* Course Select + Search Input */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-5">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 min-w-0">
+          <div className="sm:col-span-5 min-w-0">
             <select
               aria-label="Filter Mata Kuliah"
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
-              className="h-10 w-full rounded-full border border-border-subtle bg-surface-recessed px-4 text-xs font-semibold text-on-surface outline-none focus:border-cobalt focus:bg-white"
+              className="h-10 block w-full min-w-0 max-w-full box-border rounded-full border border-border-subtle bg-surface-recessed px-4 text-xs font-semibold text-on-surface outline-none focus:border-cobalt focus:bg-white"
             >
               <option value="all">Semua Mata Kuliah</option>
               {courses.map((c) => (
@@ -267,14 +267,14 @@ export function AssignmentsClient({
             </select>
           </div>
 
-          <div className="sm:col-span-7 relative">
+          <div className="sm:col-span-7 relative min-w-0">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-muted" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari judul tugas atau mata kuliah..."
-              className="h-10 w-full rounded-full border border-border-subtle bg-surface-recessed pl-10 pr-9 text-xs text-on-surface outline-none focus:border-cobalt focus:bg-white"
+              className="h-10 block w-full min-w-0 max-w-full box-border rounded-full border border-border-subtle bg-surface-recessed pl-10 pr-9 text-xs text-on-surface outline-none focus:border-cobalt focus:bg-white"
             />
             {query && (
               <button

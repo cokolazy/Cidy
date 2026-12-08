@@ -83,7 +83,7 @@ export function NotificationPopover({
       align="end"
       variant="popover"
       backdropClassName="bg-slate-900/20 backdrop-blur-[2px]"
-      panelClassName="max-w-sm p-5 space-y-4 max-h-[80vh] overflow-y-auto thin-scrollbar"
+      panelClassName="max-w-sm p-5 space-y-4 max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-5rem)] lg:max-h-[80vh] overflow-y-auto overflow-x-hidden thin-scrollbar"
     >
         {/* Header */}
         <div className="flex items-center justify-between gap-2">

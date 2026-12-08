@@ -148,9 +148,9 @@ export function AddAssignmentModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="add-assignment-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="add-assignment-title"
@@ -166,12 +166,13 @@ export function AddAssignmentModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-slate-200/70 hover:text-on-surface transition cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-slate-200/70 hover:text-on-surface transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
         {errorMsg && (
           <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
@@ -195,8 +196,8 @@ export function AddAssignmentModal({
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
+          <form onSubmit={handleSubmit} className="space-y-4 min-w-0 overflow-x-hidden">
+            <div className="min-w-0">
               <label
                 htmlFor="assignment-course"
                 className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -208,7 +209,7 @@ export function AddAssignmentModal({
                 value={effectiveCourseId}
                 onChange={(e) => setCourseId(e.target.value)}
                 required
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
+                className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
               >
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
@@ -218,7 +219,7 @@ export function AddAssignmentModal({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="assignment-title"
                 className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -232,32 +233,32 @@ export function AddAssignmentModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Laporan Praktikum Routing OSPF"
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface placeholder:text-on-surface-muted/70 outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
+                className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface placeholder:text-on-surface-muted/70 outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+              <div className="min-w-0 overflow-x-hidden">
                 <label
                   htmlFor="assignment-due"
                   className="block text-xs font-semibold text-on-surface mb-1.5"
                 >
                   Deadline
                 </label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-muted" />
+                <div className="flex h-11 w-full min-w-0 max-w-full items-center gap-2 overflow-hidden rounded-2xl border border-border-subtle bg-surface-recessed px-3 transition focus-within:border-cobalt focus-within:bg-white focus-within:ring-4 focus-within:ring-cobalt/10">
+                  <Calendar className="h-4 w-4 shrink-0 text-on-surface-muted" />
                   <input
                     id="assignment-due"
                     type="datetime-local"
                     required
                     value={dueLocal}
                     onChange={(e) => setDueLocal(e.target.value)}
-                    className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed pl-10 pr-3 text-sm text-on-surface outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
+                    className="h-full block w-full min-w-0 max-w-full flex-1 box-border appearance-none bg-transparent text-sm text-on-surface outline-none"
                   />
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="assignment-status"
                   className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -270,7 +271,7 @@ export function AddAssignmentModal({
                   onChange={(e) =>
                     setStatus(e.target.value as AssignmentStatus)
                   }
-                  className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
+                  className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm text-on-surface outline-none transition focus:border-cobalt focus:bg-white focus:ring-4 focus:ring-cobalt/10"
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -369,6 +370,7 @@ export function AddAssignmentModal({
             </div>
           </form>
         )}
+        </div>
     </AnimatedModal>
   );
 }

@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   Archive,
   ArchiveRestore,
-  ArrowUpRight,
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
   Edit2,
   Loader2,
   Plus,
@@ -151,9 +151,9 @@ function CourseFormModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="course-modal-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-2 mb-5">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="course-modal-title"
@@ -169,20 +169,21 @@ function CourseFormModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
         {errorMsg && (
           <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
+        <form onSubmit={handleSubmit} className="space-y-4 min-w-0 overflow-x-hidden">
+          <div className="min-w-0">
             <label
               htmlFor="course-name"
               className="block text-xs font-semibold text-on-surface mb-1"
@@ -196,12 +197,12 @@ function CourseFormModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Rekayasa Perangkat Lunak"
-              className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
+              className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 min-w-0">
+            <div className="min-w-0">
               <label
                 htmlFor="course-short"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -215,10 +216,10 @@ function CourseFormModal({
                 value={shortCode}
                 onChange={(e) => setShortCode(e.target.value.toUpperCase())}
                 placeholder="RPL"
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm font-semibold uppercase outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-2.5 sm:px-3 text-sm font-semibold uppercase outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="course-code"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -231,10 +232,10 @@ function CourseFormModal({
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="IF301"
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-2.5 sm:px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="course-credits"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -248,7 +249,7 @@ function CourseFormModal({
                 max={8}
                 value={credits}
                 onChange={(e) => setCredits(Number(e.target.value) || 1)}
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-2.5 sm:px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
           </div>
@@ -288,8 +289,8 @@ function CourseFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-2 gap-3 min-w-0">
+            <div className="min-w-0">
               <label
                 htmlFor="course-attended"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -305,10 +306,10 @@ function CourseFormModal({
                 onChange={(e) =>
                   setAttendedMeetings(Math.max(0, Number(e.target.value) || 0))
                 }
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="course-total"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -324,7 +325,7 @@ function CourseFormModal({
                 onChange={(e) =>
                   setTotalMeetings(Math.max(1, Number(e.target.value) || 14))
                 }
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
           </div>
@@ -374,6 +375,7 @@ function CourseFormModal({
             </button>
           </div>
         </form>
+        </div>
     </AnimatedModal>
   );
 }
@@ -526,9 +528,9 @@ function SemesterManagerModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="semester-manager-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6 space-y-5"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-2">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="semester-manager-title"
@@ -544,12 +546,13 @@ function SemesterManagerModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5 space-y-5">
         {errorMsg && (
           <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
@@ -613,7 +616,7 @@ function SemesterManagerModal({
 
         <form
           onSubmit={handleCreate}
-          className="rounded-2xl border border-border-subtle bg-white p-4 space-y-3"
+          className="rounded-2xl border border-border-subtle bg-white p-4 space-y-3 min-w-0 overflow-x-hidden"
         >
           <p className="text-xs font-bold uppercase tracking-wider text-on-surface-muted">
             Buat Semester Baru
@@ -624,23 +627,27 @@ function SemesterManagerModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Semester Ganjil 2027/2028"
-            className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+            className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
           />
-          <div className="grid grid-cols-2 gap-2.5">
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              aria-label="Tanggal mulai semester"
-              className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-xs outline-none focus:border-cobalt focus:bg-white"
-            />
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              aria-label="Tanggal selesai semester"
-              className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-xs outline-none focus:border-cobalt focus:bg-white"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
+            <div className="min-w-0 overflow-x-hidden">
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                aria-label="Tanggal mulai semester"
+                className="h-10 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-border-subtle bg-surface-recessed px-3 text-xs outline-none focus:border-cobalt focus:bg-white"
+              />
+            </div>
+            <div className="min-w-0 overflow-x-hidden">
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                aria-label="Tanggal selesai semester"
+                className="h-10 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-border-subtle bg-surface-recessed px-3 text-xs outline-none focus:border-cobalt focus:bg-white"
+              />
+            </div>
           </div>
           <button
             type="submit"
@@ -655,6 +662,7 @@ function SemesterManagerModal({
             <span>Buat &amp; Aktifkan Semester</span>
           </button>
         </form>
+        </div>
     </AnimatedModal>
   );
 }
@@ -849,14 +857,14 @@ export function CoursesClient({
           <div className="flex flex-wrap items-center gap-2">
             {/* Active Semester Selector */}
             {semesters.length > 0 && (
-              <div className="relative inline-flex items-center">
-                <Calendar className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-primary" />
+              <div className="inline-flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full floating-pill px-3.5">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <select
                   aria-label="Pilih Semester Aktif"
                   disabled={switchingSemester}
                   value={activeSemester?.id ?? ""}
                   onChange={(e) => handleQuickSwitchSemester(e.target.value)}
-                  className="h-10 rounded-full floating-pill pl-8 pr-4 text-xs font-semibold text-on-surface outline-none cursor-pointer"
+                  className="h-full min-w-0 max-w-full flex-1 appearance-none bg-transparent text-xs font-semibold text-on-surface outline-none cursor-pointer truncate"
                 >
                   {semesters.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -864,6 +872,7 @@ export function CoursesClient({
                     </option>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none h-3.5 w-3.5 shrink-0 text-on-surface-muted" />
               </div>
             )}
 
@@ -996,30 +1005,29 @@ export function CoursesClient({
                   <div className="space-y-3">
                     {/* Top Header */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
                         <span
                           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xs font-bold text-white shadow-xs"
                           style={{ backgroundColor: course.color_hex }}
                         >
                           {course.short_code.slice(0, 4)}
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <Link
                             href={`/courses/${course.id}`}
-                            className="group inline-flex items-center gap-1 text-sm font-bold text-on-surface hover:text-primary transition"
+                            className="block text-sm font-bold text-on-surface leading-snug line-clamp-2 hover:text-primary transition"
                           >
-                            <span className="line-clamp-1">{course.name}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-60 group-hover:opacity-100" />
+                            {course.name}
                           </Link>
-                          <p className="text-[11px] text-on-surface-muted truncate">
+                          <p className="mt-0.5 text-[11px] text-on-surface-muted truncate">
                             {course.code ? `${course.code} • ` : ""}
                             {course.credits} SKS
                           </p>
                         </div>
                       </div>
 
-                      {/* Quick CRUD Icon Buttons */}
-                      <div className="flex items-center gap-1 shrink-0">
+                      {/* Quick CRUD Icon Buttons (Desktop lg+ di kanan atas) */}
+                      <div className="hidden lg:flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -1061,25 +1069,68 @@ export function CoursesClient({
                       </div>
                     </div>
 
-                    {/* Lecturer */}
-                    <p className="inline-flex items-center gap-1.5 text-xs text-on-surface-muted">
-                      <User className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
-                        {course.lecturer || "Dosen belum diatur"}
-                      </span>
-                    </p>
+                    {/* Lecturer + Mobile Compact CRUD Actions */}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="inline-flex items-center gap-1.5 text-xs text-on-surface-muted min-w-0">
+                        <User className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {course.lecturer || "Dosen belum diatur"}
+                        </span>
+                      </p>
+
+                      <div className="flex lg:hidden items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCourse(course);
+                            setCourseModalOpen(true);
+                          }}
+                          aria-label={`Edit ${course.name}`}
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-cobalt-soft hover:text-primary cursor-pointer"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleToggleArchive(course)}
+                          title={
+                            course.is_archived ? "Aktifkan kembali" : "Arsipkan"
+                          }
+                          aria-label={
+                            course.is_archived ? "Aktifkan kembali" : "Arsipkan"
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
+                        >
+                          {course.is_archived ? (
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleDeleteCourse(course)}
+                          aria-label={`Hapus ${course.name}`}
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
                     {/* Animated Material Progress Bar */}
                     <div className="relative h-7 w-full overflow-hidden rounded-full bg-surface-recessed border border-slate-100">
-                      <motion.div
-                        initial={false}
-                        animate={{
-                          width: `${Math.max(matPct, prog.total > 0 ? 10 : 0)}%`,
-                        }}
-                        transition={{ duration: 0.35, ease: EASE_SURFACE }}
-                        className="absolute inset-y-0 left-0 rounded-full opacity-22"
-                        style={{ backgroundColor: course.color_hex }}
-                      />
+                      {prog.completed > 0 && matPct > 0 && (
+                        <motion.div
+                          initial={false}
+                          animate={{ width: `${matPct}%` }}
+                          transition={{ duration: 0.35, ease: EASE_SURFACE }}
+                          className="absolute inset-y-0 left-0 rounded-full opacity-22"
+                          style={{ backgroundColor: course.color_hex }}
+                        />
+                      )}
                       <div className="relative z-10 flex h-full items-center justify-between px-3 text-[11px] font-bold text-on-surface">
                         <span>
                           {prog.completed}/{prog.total} materi selesai
@@ -1092,13 +1143,15 @@ export function CoursesClient({
 
                     {/* Smooth Attendance Progress Strip */}
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-recessed">
-                      <motion.div
-                        initial={false}
-                        animate={{ width: `${attendancePct}%` }}
-                        transition={{ duration: 0.35, ease: EASE_SURFACE }}
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: attendanceBarColor }}
-                      />
+                      {attendancePct > 0 && (
+                        <motion.div
+                          initial={false}
+                          animate={{ width: `${attendancePct}%` }}
+                          transition={{ duration: 0.35, ease: EASE_SURFACE }}
+                          className="h-full rounded-full"
+                          style={{ backgroundColor: attendanceBarColor }}
+                        />
+                      )}
                     </div>
                   </div>
 

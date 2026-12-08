@@ -877,7 +877,7 @@ export function AppShell({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari mata kuliah, materi, tugas, atau catatan..."
-                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-muted/75 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-muted/75 outline-none"
                 />
                 {searchQuery && (
                   <button

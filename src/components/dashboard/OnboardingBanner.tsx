@@ -76,7 +76,7 @@ export function OnboardingBanner() {
             key="create-semester-modal"
             onClose={() => setModalOpen(false)}
             ariaLabelledBy="create-semester-title"
-            panelClassName="max-w-md p-6"
+            panelClassName="max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] overflow-y-auto overflow-x-hidden thin-scrollbar p-5 sm:p-6"
           >
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
@@ -136,7 +136,7 @@ export function OnboardingBanner() {
                   placeholder="Contoh: Rekayasa Perangkat Lunak"
                   className="h-10 w-full rounded-xl border border-border-subtle bg-white px-3 text-sm outline-none focus:border-cobalt"
                 />
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 min-w-0">
                   <input
                     type="text"
                     maxLength={6}
@@ -145,7 +145,7 @@ export function OnboardingBanner() {
                       setFirstCourseShortCode(e.target.value.toUpperCase())
                     }
                     placeholder="Kode singkat (RPL)"
-                    className="h-10 w-full rounded-xl border border-border-subtle bg-white px-3 text-sm uppercase outline-none focus:border-cobalt"
+                    className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-white px-3 text-sm uppercase outline-none focus:border-cobalt"
                   />
                   <input
                     type="number"
@@ -156,7 +156,7 @@ export function OnboardingBanner() {
                       setFirstCourseCredits(Number(e.target.value) || 3)
                     }
                     placeholder="SKS"
-                    className="h-10 w-full rounded-xl border border-border-subtle bg-white px-3 text-sm outline-none focus:border-cobalt"
+                    className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-white px-3 text-sm outline-none focus:border-cobalt"
                   />
                 </div>
               </div>

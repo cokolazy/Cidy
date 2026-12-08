@@ -135,9 +135,9 @@ export function CampusLinksModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="campus-links-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="campus-links-title"
@@ -153,12 +153,13 @@ export function CampusLinksModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-slate-200/70 hover:text-on-surface transition cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:bg-slate-200/70 hover:text-on-surface transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
         {errorMsg && (
           <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
@@ -346,6 +347,7 @@ export function CampusLinksModal({
             )}
           </button>
         </form>
+        </div>
     </AnimatedModal>
   );
 }

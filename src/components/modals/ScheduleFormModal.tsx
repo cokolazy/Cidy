@@ -147,9 +147,9 @@ export function ScheduleFormModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="schedule-modal-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-6"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-2 mb-5">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="schedule-modal-title"
@@ -165,12 +165,13 @@ export function ScheduleFormModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
         {errorMsg && (
           <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
@@ -187,8 +188,8 @@ export function ScheduleFormModal({
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
+          <form onSubmit={handleSubmit} className="space-y-4 min-w-0 overflow-x-hidden">
+            <div className="min-w-0">
               <label
                 htmlFor="sch-course"
                 className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -200,7 +201,7 @@ export function ScheduleFormModal({
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
                 required
-                className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 text-sm outline-none focus:border-cobalt focus:bg-white"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -210,8 +211,8 @@ export function ScheduleFormModal({
               </select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
+              <div className="min-w-0">
                 <label
                   htmlFor="sch-day"
                   className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -222,7 +223,7 @@ export function ScheduleFormModal({
                   id="sch-day"
                   value={dayOfWeek}
                   onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                  className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                  className="h-11 block w-full min-w-0 max-w-full box-border rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                 >
                   {DAY_OPTIONS.map((d) => (
                     <option key={d.value} value={d.value}>
@@ -231,7 +232,7 @@ export function ScheduleFormModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div className="min-w-0 overflow-x-hidden">
                 <label
                   htmlFor="sch-start"
                   className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -244,10 +245,10 @@ export function ScheduleFormModal({
                   required
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                  className="h-11 block w-full min-w-0 max-w-full box-border appearance-none rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                 />
               </div>
-              <div>
+              <div className="min-w-0 overflow-x-hidden">
                 <label
                   htmlFor="sch-end"
                   className="block text-xs font-semibold text-on-surface mb-1.5"
@@ -260,7 +261,7 @@ export function ScheduleFormModal({
                   required
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                  className="h-11 block w-full min-w-0 max-w-full box-border appearance-none rounded-2xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                 />
               </div>
             </div>
@@ -384,6 +385,7 @@ export function ScheduleFormModal({
             </div>
           </form>
         )}
+        </div>
     </AnimatedModal>
   );
 }

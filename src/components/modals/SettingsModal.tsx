@@ -6,6 +6,7 @@ import {
   Bell,
   Calendar,
   Check,
+  ChevronDown,
   Download,
   Link2,
   Loader2,
@@ -156,9 +157,9 @@ export function SettingsModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="settings-modal-title"
-      panelClassName="max-w-md p-6 max-h-[90vh] overflow-y-auto thin-scrollbar"
+      panelClassName="max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-2 mb-5">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
           <div>
             <h2
               id="settings-modal-title"
@@ -174,19 +175,20 @@ export function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup pengaturan"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-recessed text-on-surface-muted hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
         {errorMsg && (
           <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 min-w-0 overflow-x-hidden">
           <div>
             <label
               htmlFor="settings-fullname"
@@ -253,13 +255,13 @@ export function SettingsModal({
               >
                 Semester Aktif
               </label>
-              <div className="relative">
-                <Calendar className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-muted" />
+              <div className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl border border-border-subtle bg-surface-recessed px-3.5 transition focus-within:border-cobalt focus-within:bg-white focus-within:ring-4 focus-within:ring-cobalt/10">
+                <Calendar className="h-4 w-4 shrink-0 text-on-surface-muted" />
                 <select
                   id="settings-semester"
                   value={selectedSemesterId}
                   onChange={(e) => setSelectedSemesterId(e.target.value)}
-                  className="h-11 w-full rounded-2xl border border-border-subtle bg-surface-recessed pl-10 pr-3.5 text-sm text-on-surface outline-none focus:border-cobalt focus:bg-white"
+                  className="h-full block w-full min-w-0 flex-1 appearance-none bg-transparent text-sm text-on-surface outline-none truncate"
                 >
                   {semesters.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -267,6 +269,7 @@ export function SettingsModal({
                     </option>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none h-4 w-4 shrink-0 text-on-surface-muted" />
               </div>
             </div>
           )}
@@ -342,6 +345,7 @@ export function SettingsModal({
             </div>
           </div>
         </form>
+        </div>
     </AnimatedModal>
   );
 }

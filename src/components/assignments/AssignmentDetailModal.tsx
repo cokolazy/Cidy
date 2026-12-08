@@ -41,10 +41,14 @@ interface AssignmentDetailModalProps {
   onSuccess?: (message: string) => void;
 }
 
-const STATUS_OPTIONS: { value: AssignmentStatus; label: string }[] = [
-  { value: "todo", label: "Belum Dikerjakan" },
-  { value: "in_progress", label: "Sedang Dikerjakan" },
-  { value: "submitted", label: "Selesai / Dikumpulkan" },
+const STATUS_OPTIONS: {
+  value: AssignmentStatus;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { value: "todo", label: "Belum Dikerjakan", shortLabel: "Belum" },
+  { value: "in_progress", label: "Sedang Dikerjakan", shortLabel: "Dikerjakan" },
+  { value: "submitted", label: "Selesai / Dikumpulkan", shortLabel: "Selesai" },
 ];
 
 const PRIORITY_OPTIONS: { value: AssignmentPriority; label: string }[] = [
@@ -299,12 +303,12 @@ export function AssignmentDetailModal({
       <AnimatedModal
         onClose={onClose}
         ariaLabelledBy="assignment-detail-title"
-        panelClassName="max-w-2xl max-h-[90vh] overflow-y-auto thin-scrollbar p-5 sm:p-6 space-y-5"
+        panelClassName="max-w-2xl max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
       >
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
+          {/* Header (shrink-0 agar tidak pernah terpotong status bar iOS) */}
+          <div className="shrink-0 flex items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-border-subtle/70">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="rounded-full bg-cobalt-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">
                   {assignment.course?.short_code ?? "TUGAS"}
                 </span>
@@ -322,7 +326,7 @@ export function AssignmentDetailModal({
               </div>
               <h2
                 id="assignment-detail-title"
-                className="text-lg font-bold text-on-surface"
+                className="text-base sm:text-lg font-bold text-on-surface"
               >
                 Detail &amp; Pengumpulan Tugas
               </h2>
@@ -338,6 +342,8 @@ export function AssignmentDetailModal({
             </button>
           </div>
 
+          {/* Scrollable Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-4 py-4 sm:px-6 sm:py-5 space-y-4 sm:space-y-5">
           {errorMsg && (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {errorMsg}
@@ -349,14 +355,14 @@ export function AssignmentDetailModal({
             <span className="block text-xs font-semibold text-on-surface-muted mb-2">
               Ubah Status Cepat
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {STATUS_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => handleQuickStatus(opt.value)}
                   className={cn(
-                    "h-10 rounded-full px-3 text-xs font-semibold cursor-pointer",
+                    "h-9 sm:h-10 rounded-full px-2 sm:px-3 text-xs font-semibold cursor-pointer truncate",
                     status === opt.value
                       ? opt.value === "submitted"
                         ? "bg-linear-to-r from-[#10B981] to-[#34D399] text-white shadow-sm"
@@ -364,7 +370,8 @@ export function AssignmentDetailModal({
                       : "floating-pill text-on-surface-muted"
                   )}
                 >
-                  {opt.label}
+                  <span className="sm:hidden">{opt.shortLabel}</span>
+                  <span className="hidden sm:inline">{opt.label}</span>
                 </button>
               ))}
             </div>
@@ -487,9 +494,9 @@ export function AssignmentDetailModal({
           </div>
 
           {/* Edit Details & LMS Link Form */}
-          <form onSubmit={handleSaveDetails} className="space-y-3.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+          <form onSubmit={handleSaveDetails} className="space-y-3.5 min-w-0 overflow-x-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+              <div className="min-w-0">
                 <label
                   htmlFor="edit-asn-course"
                   className="block text-xs font-semibold text-on-surface mb-1"
@@ -500,7 +507,7 @@ export function AssignmentDetailModal({
                   id="edit-asn-course"
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                  className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -509,7 +516,7 @@ export function AssignmentDetailModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div className="min-w-0 overflow-x-hidden">
                 <label
                   htmlFor="edit-asn-due"
                   className="block text-xs font-semibold text-on-surface mb-1"
@@ -522,12 +529,12 @@ export function AssignmentDetailModal({
                   required
                   value={dueLocal}
                   onChange={(e) => setDueLocal(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                  className="h-10 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                 />
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="edit-asn-title"
                 className="block text-xs font-semibold text-on-surface mb-1"
@@ -540,37 +547,38 @@ export function AssignmentDetailModal({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed px-3 text-sm outline-none focus:border-cobalt focus:bg-white"
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {PRIORITY_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setPriority(opt.value)}
                   className={cn(
-                    "h-9 rounded-full text-xs font-semibold cursor-pointer",
+                    "h-9 rounded-full px-2 text-xs font-semibold cursor-pointer truncate",
                     priority === opt.value
                       ? "floating-pill-active"
                       : "floating-pill text-on-surface-muted"
                   )}
                 >
-                  Prioritas {opt.label}
+                  <span className="sm:hidden">{opt.label}</span>
+                  <span className="hidden sm:inline">Prioritas {opt.label}</span>
                 </button>
               ))}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="edit-asn-link"
                 className="block text-xs font-semibold text-on-surface mb-1"
               >
                 Link Pengumpulan LMS Kampus
               </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="relative flex-1 min-w-0">
                   <Link2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-muted" />
                   <input
                     id="edit-asn-link"
@@ -578,7 +586,7 @@ export function AssignmentDetailModal({
                     value={submissionLink}
                     onChange={(e) => setSubmissionLink(e.target.value)}
                     placeholder="https://lms.kampus.ac.id/..."
-                    className="h-10 w-full rounded-xl border border-border-subtle bg-surface-recessed pl-9 pr-3 text-sm outline-none focus:border-cobalt focus:bg-white"
+                    className="h-10 block w-full min-w-0 max-w-full box-border rounded-xl border border-border-subtle bg-surface-recessed pl-9 pr-3 text-sm outline-none focus:border-cobalt focus:bg-white"
                   />
                 </div>
                 {(() => {
@@ -655,6 +663,7 @@ export function AssignmentDetailModal({
               </div>
             </div>
           </form>
+          </div>
       </AnimatedModal>
 
       <AnimatePresence>

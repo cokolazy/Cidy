@@ -263,9 +263,9 @@ export function AddMaterialModal({
     <AnimatedModal
       onClose={onClose}
       ariaLabelledBy="global-material-modal-title"
-      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto thin-scrollbar p-5 sm:p-6"
+      panelClassName="max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] lg:max-h-[90vh] flex flex-col overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-3 mb-5">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 border-b border-border-subtle/70">
         <div>
           <h2
             id="global-material-modal-title"
@@ -287,6 +287,7 @@ export function AddMaterialModal({
         </button>
       </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scrollbar px-5 py-4 sm:px-6 sm:py-5">
       {errorMsg && (
         <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
           {errorMsg}
@@ -574,6 +575,7 @@ export function AddMaterialModal({
           </div>
         </form>
       )}
+      </div>
     </AnimatedModal>
   );
 }

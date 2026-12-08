@@ -370,14 +370,14 @@ export function MaterialsClient({
             })}
           </div>
 
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-0 lg:min-w-[200px]">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-muted" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari judul materi, berkas, atau matkul..."
-              className="h-9 w-full rounded-full border border-border-subtle bg-surface-recessed pl-10 pr-9 text-xs text-on-surface outline-none focus:border-cobalt focus:bg-white"
+              className="h-9 block w-full min-w-0 max-w-full box-border rounded-full border border-border-subtle bg-surface-recessed pl-10 pr-9 text-xs text-on-surface outline-none focus:border-cobalt focus:bg-white"
             />
             {query && (
               <button
