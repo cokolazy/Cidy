@@ -1,5 +1,5 @@
 import { PageSkeleton } from "@/components/layout/PageSkeleton";
 
 export default function Loading() {
-  return <PageSkeleton variant="courses" />;
+  return <PageSkeleton variant="course-hub" contentOnly />;
 }

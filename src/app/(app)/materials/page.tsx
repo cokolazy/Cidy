@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getDashboardData } from "@/lib/data/dashboard";
-import { AppShell } from "@/components/layout/AppShell";
 import { PageSkeleton } from "@/components/layout/PageSkeleton";
 import { MaterialsClient } from "@/components/materials/MaterialsClient";
 
@@ -25,27 +24,13 @@ async function MaterialsContent({
     : data.materials;
 
   return (
-    <AppShell
-      user={data.user}
-      campusLinks={data.campusLinks}
-      courses={data.courses}
-      schedules={data.schedules}
-      assignments={data.assignments}
-      materials={data.materials}
-      notes={data.notes}
-      semesters={data.semesters}
+    <MaterialsClient
+      userId={data.user.id}
       activeSemester={data.activeSemester}
-      reminderLogs={data.reminderLogs}
-      defaultClassReminderMin={data.profile?.default_class_reminder_min ?? 15}
-    >
-      <MaterialsClient
-        userId={data.user.id}
-        activeSemester={data.activeSemester}
-        courses={data.courses}
-        materials={semesterMaterials}
-        initialCourseId={resolvedSearch.course}
-      />
-    </AppShell>
+      courses={data.courses}
+      materials={semesterMaterials}
+      initialCourseId={resolvedSearch.course}
+    />
   );
 }
 
@@ -55,7 +40,7 @@ export default function MaterialsPage({
   searchParams: Promise<{ course?: string }>;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton variant="materials" />}>
+    <Suspense fallback={<PageSkeleton variant="materials" contentOnly />}>
       <MaterialsContent searchParams={searchParams} />
     </Suspense>
   );

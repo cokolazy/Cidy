@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -37,10 +38,7 @@ export interface DashboardData {
   serverNowIso: string;
 }
 
-export async function getDashboardData(): Promise<DashboardData> {
-  // Hentikan runtime prefetch sebelum auth/Date.now() agar tidak memicu error prerender
-  await io();
-
+const fetchDashboardData = cache(async (): Promise<DashboardData> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -189,5 +187,32 @@ export async function getDashboardData(): Promise<DashboardData> {
     campusLinks,
     reminderLogs,
     serverNowIso: new Date().toISOString(),
+  };
+});
+
+export async function getDashboardData(): Promise<DashboardData> {
+  // Hentikan runtime prefetch sebelum auth/Date.now() agar tidak memicu error prerender
+  await io();
+  return fetchDashboardData();
+}
+
+/**
+ * Loader ringan untuk Persistent AppShell di src/app/(app)/layout.tsx.
+ * Berbagi cache per-request dengan getDashboardData() agar tidak menduplikasi query Supabase saat initial load.
+ */
+export async function loadShellData() {
+  const data = await getDashboardData();
+  return {
+    user: data.user,
+    campusLinks: data.campusLinks,
+    courses: data.courses,
+    schedules: data.schedules,
+    assignments: data.assignments,
+    materials: data.materials,
+    notes: data.notes,
+    semesters: data.semesters,
+    activeSemester: data.activeSemester,
+    reminderLogs: data.reminderLogs,
+    defaultClassReminderMin: data.profile?.default_class_reminder_min ?? 15,
   };
 }

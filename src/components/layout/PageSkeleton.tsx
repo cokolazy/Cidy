@@ -16,6 +16,7 @@ export type PageSkeletonVariant =
 
 interface PageSkeletonProps {
   variant?: PageSkeletonVariant;
+  contentOnly?: boolean;
 }
 
 const SHIMMER_EASE = [0.4, 0, 0.2, 1] as const;
@@ -1239,9 +1240,82 @@ function AssignmentsWireframe({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
+export function PageSkeleton({
+  variant = "dashboard",
+  contentOnly = false,
+}: PageSkeletonProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const active = getActiveIndices(variant);
+
+  const progressBar = (
+    <div
+      aria-hidden="true"
+      className="fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden pointer-events-none"
+    >
+      {prefersReducedMotion ? (
+        <div className="h-full w-full bg-linear-to-r from-[#3B82F6] to-[#93C5FD] opacity-65" />
+      ) : (
+        <motion.div
+          initial={{ x: "-100%" }}
+          animate={{ x: "260%" }}
+          transition={{
+            duration: 1.35,
+            repeat: Infinity,
+            ease: SHIMMER_EASE,
+          }}
+          style={{
+            background:
+              "linear-gradient(90deg, transparent 0%, #3B82F6 35%, #93C5FD 70%, transparent 100%)",
+          }}
+          className="h-full w-[42%] rounded-full"
+        />
+      )}
+    </div>
+  );
+
+  const variantWireframe = (
+    <>
+      {variant === "dashboard" && (
+        <DashboardWireframe reducedMotion={prefersReducedMotion} />
+      )}
+      {variant === "schedule" && (
+        <ScheduleWireframe reducedMotion={prefersReducedMotion} />
+      )}
+      {variant === "courses" && (
+        <CoursesWireframe reducedMotion={prefersReducedMotion} />
+      )}
+      {variant === "course-hub" && (
+        <CourseHubWireframe reducedMotion={prefersReducedMotion} />
+      )}
+      {variant === "materials" && (
+        <MaterialsWireframe reducedMotion={prefersReducedMotion} />
+      )}
+      {variant === "assignments" && (
+        <AssignmentsWireframe reducedMotion={prefersReducedMotion} />
+      )}
+    </>
+  );
+
+  if (contentOnly) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Memuat konten halaman Cidy"
+        className="w-full"
+      >
+        {progressBar}
+        <motion.div
+          variants={skeletonContainerVariants}
+          initial={prefersReducedMotion ? false : "hidden"}
+          animate="visible"
+          className="w-full"
+        >
+          {variantWireframe}
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1251,29 +1325,7 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
       className="min-h-screen w-full bg-canvas text-on-surface"
     >
       {/* Top Micro Progress Bar */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden pointer-events-none"
-      >
-        {prefersReducedMotion ? (
-          <div className="h-full w-full bg-linear-to-r from-[#3B82F6] to-[#93C5FD] opacity-65" />
-        ) : (
-          <motion.div
-            initial={{ x: "-100%" }}
-            animate={{ x: "260%" }}
-            transition={{
-              duration: 1.35,
-              repeat: Infinity,
-              ease: SHIMMER_EASE,
-            }}
-            style={{
-              background:
-                "linear-gradient(90deg, transparent 0%, #3B82F6 35%, #93C5FD 70%, transparent 100%)",
-            }}
-            className="h-full w-[42%] rounded-full"
-          />
-        )}
-      </div>
+      {progressBar}
 
       {/* ShellSkeleton matching AppShell desktop (lg+) & mobile (< lg) safe areas */}
       <div className="mx-auto flex max-w-[1480px] gap-3.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:gap-5 lg:px-6 lg:pt-5 lg:pb-6">
@@ -1436,24 +1488,7 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
             animate="visible"
             className="flex-1 min-w-0"
           >
-            {variant === "dashboard" && (
-              <DashboardWireframe reducedMotion={prefersReducedMotion} />
-            )}
-            {variant === "schedule" && (
-              <ScheduleWireframe reducedMotion={prefersReducedMotion} />
-            )}
-            {variant === "courses" && (
-              <CoursesWireframe reducedMotion={prefersReducedMotion} />
-            )}
-            {variant === "course-hub" && (
-              <CourseHubWireframe reducedMotion={prefersReducedMotion} />
-            )}
-            {variant === "materials" && (
-              <MaterialsWireframe reducedMotion={prefersReducedMotion} />
-            )}
-            {variant === "assignments" && (
-              <AssignmentsWireframe reducedMotion={prefersReducedMotion} />
-            )}
+            {variantWireframe}
           </motion.main>
         </div>
       </div>
