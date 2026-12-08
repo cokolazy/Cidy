@@ -55,7 +55,7 @@ export default function MaterialsPage({
   searchParams: Promise<{ course?: string }>;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="materials" />}>
       <MaterialsContent searchParams={searchParams} />
     </Suspense>
   );

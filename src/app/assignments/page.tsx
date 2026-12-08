@@ -51,7 +51,7 @@ export default function AssignmentsPage({
   searchParams: Promise<{ open?: string }>;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="assignments" />}>
       <AssignmentsContent searchParams={searchParams} />
     </Suspense>
   );

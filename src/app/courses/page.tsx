@@ -39,7 +39,7 @@ async function CoursesContent() {
 
 export default function CoursesPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="courses" />}>
       <CoursesContent />
     </Suspense>
   );

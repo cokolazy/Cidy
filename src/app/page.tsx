@@ -79,7 +79,7 @@ async function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="dashboard" />}>
       <DashboardContent />
     </Suspense>
   );

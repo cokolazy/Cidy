@@ -90,7 +90,7 @@ export default function CourseDetailPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="course-hub" />}>
       <CourseDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );

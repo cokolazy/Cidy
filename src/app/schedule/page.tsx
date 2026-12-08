@@ -39,7 +39,7 @@ async function ScheduleContent() {
 
 export default function SchedulePage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton variant="schedule" />}>
       <ScheduleContent />
     </Suspense>
   );
