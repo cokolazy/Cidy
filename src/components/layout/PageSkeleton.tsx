@@ -1498,14 +1498,14 @@ export function PageSkeleton({
         aria-hidden="true"
         className="lg:hidden fixed inset-x-3 min-[390px]:inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[400px] pointer-events-none"
       >
-        <div className="flex items-center justify-between gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E7EB]/90 shadow-[0_10px_28px_rgba(15,23,42,0.08)] p-1.5">
+        <div className="flex items-center justify-between gap-1 rounded-full bg-white/92 backdrop-blur-xl border border-[#E2E8F0]/90 ring-1 ring-inset ring-white/80 shadow-[0_10px_28px_rgba(15,23,42,0.07),0_2px_6px_rgba(37,99,235,0.05)] p-1.5">
           {Array.from({ length: 5 }).map((_, idx) => (
             <ShimmerBlock
               key={idx}
               className={cn(
                 "h-11 shrink-0 rounded-full",
                 idx === active.mobileNav
-                  ? "w-[108px] bg-[#111827]/15"
+                  ? "w-[108px] bg-[#DBEAFE]/80"
                   : "w-11 bg-[#E9EEF5]/80"
               )}
               delay={0.05 * idx}

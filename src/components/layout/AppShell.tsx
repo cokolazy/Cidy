@@ -825,7 +825,7 @@ export function AppShell({
           aria-label="Navigasi bawah mobile"
           className="lg:hidden fixed inset-x-3 min-[390px]:inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[400px]"
         >
-          <div className="flex items-center justify-between gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E7EB]/90 shadow-[0_10px_28px_rgba(15,23,42,0.08)] p-1.5">
+          <div className="flex items-center justify-between gap-1 rounded-full bg-white/92 backdrop-blur-xl border border-[#E2E8F0]/90 ring-1 ring-inset ring-white/80 shadow-[0_10px_28px_rgba(15,23,42,0.07),0_2px_6px_rgba(37,99,235,0.05)] p-1.5">
             {MOBILE_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isPathActive(item.href);
@@ -840,7 +840,7 @@ export function AppShell({
                     "relative flex items-center justify-center rounded-full shrink-0 transition-colors",
                     active
                       ? "h-11 gap-1.5 px-3 min-[380px]:px-3.5 text-white"
-                      : "h-11 w-11 text-[#6B7280] active:scale-95 hover:text-[#111827]"
+                      : "h-11 w-11 text-[#64748B] hover:text-[#2563EB] active:text-[#2563EB] active:scale-95"
                   )}
                 >
                   {active && (
@@ -851,7 +851,7 @@ export function AppShell({
                         stiffness: 460,
                         damping: 34,
                       }}
-                      className="absolute inset-0 rounded-full bg-[#111827]"
+                      className="absolute inset-0 rounded-full bg-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.22)]"
                     />
                   )}
                   <Icon
