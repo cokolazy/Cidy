@@ -820,12 +820,12 @@ export function AppShell({
           </div>
         </div>
 
-        {/* Mobile Floating Bottom Navigation Bar (< lg) */}
+        {/* Mobile Floating Bottom Navigation Bar — Swiss Expanding Pill (< lg) */}
         <nav
           aria-label="Navigasi bawah mobile"
-          className="fixed inset-x-0 bottom-0 z-40 lg:hidden px-3 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pointer-events-none"
+          className="lg:hidden fixed inset-x-3 min-[390px]:inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[400px]"
         >
-          <div className="pointer-events-auto mx-auto grid grid-cols-5 max-w-md items-center rounded-[24px] bg-white/92 backdrop-blur-md border border-white/80 shadow-[0_10px_30px_rgba(17,24,39,0.10)] px-2 py-1.5">
+          <div className="flex items-center justify-between gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E7EB]/90 shadow-[0_10px_28px_rgba(15,23,42,0.08)] p-1.5">
             {MOBILE_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isPathActive(item.href);
@@ -834,25 +834,43 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   aria-label={item.label}
+                  title={item.label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex min-h-[46px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 transition-colors",
+                    "relative flex items-center justify-center rounded-full shrink-0 transition-colors",
                     active
-                      ? "text-primary"
-                      : "text-on-surface-muted hover:text-on-surface"
+                      ? "h-11 gap-1.5 px-3 min-[380px]:px-3.5 text-white"
+                      : "h-11 w-11 text-[#6B7280] active:scale-95 hover:text-[#111827]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="cidy-mobile-nav"
-                      transition={SPRING_TAB}
-                      className="absolute inset-y-0.5 inset-x-0.5 rounded-2xl bg-linear-to-b from-[#F0F6FF] to-[#E2EEFF] border border-sky-glass/45 shadow-[inset_0_1px_2px_rgba(59,130,246,0.08)]"
+                      transition={{
+                        type: "spring",
+                        stiffness: 460,
+                        damping: 34,
+                      }}
+                      className="absolute inset-0 rounded-full bg-[#111827]"
                     />
                   )}
-                  <Icon className="relative z-10 h-[18px] w-[18px]" strokeWidth={2} />
-                  <span className="relative z-10 text-[10px] font-semibold leading-none truncate max-w-full">
-                    {item.label}
-                  </span>
+                  <Icon
+                    className={cn(
+                      "relative z-10 shrink-0",
+                      active ? "h-[18px] w-[18px]" : "h-[19px] w-[19px]"
+                    )}
+                    strokeWidth={active ? 2.2 : 1.9}
+                  />
+                  {active && (
+                    <motion.span
+                      initial={{ opacity: 0, x: -4 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.16, ease: EASE_SURFACE }}
+                      className="relative z-10 text-[12px] font-semibold leading-none tracking-[-0.01em] whitespace-nowrap"
+                    >
+                      {item.label}
+                    </motion.span>
+                  )}
                 </Link>
               );
             })}

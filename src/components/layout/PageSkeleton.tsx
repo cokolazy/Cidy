@@ -1493,33 +1493,24 @@ export function PageSkeleton({
         </div>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Skeleton (< lg) */}
+      {/* Mobile Floating Bottom Navigation Skeleton — Swiss Expanding Pill (< lg) */}
       <div
         aria-hidden="true"
-        className="fixed inset-x-0 bottom-0 z-40 lg:hidden px-3 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pointer-events-none"
+        className="lg:hidden fixed inset-x-3 min-[390px]:inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[400px] pointer-events-none"
       >
-        <div className="mx-auto grid grid-cols-5 max-w-md items-center rounded-[24px] bg-white/92 backdrop-blur-md border border-white/80 shadow-[0_10px_30px_rgba(17,24,39,0.10)] px-2 py-1.5">
+        <div className="flex items-center justify-between gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E7EB]/90 shadow-[0_10px_28px_rgba(15,23,42,0.08)] p-1.5">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <div
+            <ShimmerBlock
               key={idx}
               className={cn(
-                "flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-2xl px-1",
+                "h-11 shrink-0 rounded-full",
                 idx === active.mobileNav
-                  ? "bg-linear-to-b from-[#F0F6FF] to-[#E2EEFF] border border-sky-glass/45"
-                  : ""
+                  ? "w-[108px] bg-[#111827]/15"
+                  : "w-11 bg-[#E9EEF5]/80"
               )}
-            >
-              <ShimmerBlock
-                className="h-4.5 w-4.5 rounded-md"
-                delay={0.05 * idx}
-                reducedMotion={prefersReducedMotion}
-              />
-              <ShimmerBlock
-                className="h-2 w-10 rounded-full"
-                delay={0.05 * idx + 0.04}
-                reducedMotion={prefersReducedMotion}
-              />
-            </div>
+              delay={0.05 * idx}
+              reducedMotion={prefersReducedMotion}
+            />
           ))}
         </div>
       </div>
